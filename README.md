@@ -1,32 +1,47 @@
-# My Advent of AI Slop entry
+# Backseat driver
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Day 14 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a racing game you can only play with your voice.
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+You get in. The driver is a chill guy, smoking. You ask him to stop. He doesn't. He swings the car from one side of the
+road to the other. Scream, and he turns the other way. The louder you scream, the harder he turns. Four lanes: two
+oncoming on the left, two going your way on the right. Traffic gets denser the longer you last. Crash, and the run
+ends; scream to drive again.
 
-## Publishing
+Controls: none but your voice. Clicking "Get in the car" only starts the microphone. Sound is analysed in the browser
+and never sent anywhere.
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+The volume meter at the bottom shows the noise floor's threshold as a yellow line. A scream has to cross it.
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+For testing without a microphone, `?debug` at the end of the address makes Space count as a scream. Normal play does not
+use it.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+## Sources
 
-## More
+- Nothing external. All graphics are drawn in code on a canvas; no pictures, sounds or fonts are loaded (the font is
+  the system's own `system-ui`).
+- The Advent of AI Slop template: [QuesmaOrg/advent-of-slop-template](https://github.com/QuesmaOrg/advent-of-slop-template).
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+## How it was made
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+- Made with Claude Code, on the model Claude Haiku 5.5 (`claude-haiku-5-5`), from the day's brief and the owner's
+  description of the game.
+- Token usage was not measured per task, so no figure is given.
+- Code: Vite and TypeScript, with the Web Audio API (microphone analyser) and the canvas 2D API. Files:
+  - `src/voice.ts`: microphone input, noise-floor calibration, scream detection (rising edge, hysteresis, cooldown).
+  - `src/game.ts`: road, steering, traffic, crash detection, drawing.
+  - `src/main.ts`: intro card, the frame loop, and the debug path.
+- Checked: `pnpm build` (typecheck and bundle) passes; the game was run in headless Chrome with simulated screams, and
+  the crash, restart and steering were seen working in screenshots.
+
+## Running it
 
 ```sh
 pnpm install
 pnpm dev      # http://localhost:5173/
 pnpm build
 ```
+
+## Publishing
+
+Push to `main`. A minute later the page is at `https://<login>.github.io/<repository>/`. GitHub Pages has to take its
+site from GitHub Actions (Settings > Pages > Source).

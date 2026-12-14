@@ -3,20 +3,95 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>My Advent of AI Slop entry</title>
-    <meta name="description" content="Made for Advent of AI Slop, December 2026." />
+    <title>Backseat driver</title>
+    <meta name="description" content="A voice-only racing game for Advent of AI Slop, December 2026: scream to turn the wheel." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="My Advent of AI Slop entry" />
-    <meta property="og:description" content="Made for Advent of AI Slop, December 2026." />
+    <meta property="og:title" content="Backseat driver" />
+    <meta property="og:description" content="A voice-only racing game for Advent of AI Slop, December 2026: scream to turn the wheel." />
     <meta property="og:url" content="%VITE_SITE_URL%/" />
     <meta property="og:image" content="%VITE_SITE_URL%/preview.png" />
     <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #4c9a4f;
+        font-family: system-ui, sans-serif;
+      }
+      #intro {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding: 1.5rem;
+        background: rgba(10, 14, 20, 0.72);
+        color: #f6ecd6;
+      }
+      #intro[hidden] {
+        display: none;
+      }
+      #intro .card {
+        max-width: 28rem;
+        padding: 1.75rem 1.75rem 1.5rem;
+        border-radius: 14px;
+        background: #14202b;
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+        text-align: center;
+      }
+      #intro h1 {
+        margin: 0 0 0.75rem;
+        font-size: 2.25rem;
+        color: #e2ab2f;
+      }
+      #intro p {
+        margin: 0.5rem 0;
+        line-height: 1.5;
+      }
+      #intro .tip {
+        font-size: 0.9rem;
+        opacity: 0.8;
+      }
+      #start {
+        margin-top: 1rem;
+        padding: 0.8rem 1.4rem;
+        border: 0;
+        border-radius: 10px;
+        background: #e2ab2f;
+        color: #1c1a17;
+        font: 800 1.1rem system-ui, sans-serif;
+        cursor: pointer;
+      }
+      #start:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      #status {
+        min-height: 1.4em;
+        margin-top: 0.75rem;
+        color: #ffb3a8;
+      }
+    </style>
     <script type="module" src="./src/badge.ts"></script>
     <script type="module" src="./src/main.ts"></script>
   </head>
   <body>
     <!-- day: the day of December this was made for, 1 to 24. name: the title of that day. -->
-    <advent-badge day="1" name="Living fishtank"></advent-badge>
+    <advent-badge day="14" name="Backseat driver"></advent-badge>
     <main id="app"></main>
+    <div id="intro">
+      <div class="card">
+        <h1>Backseat driver</h1>
+        <p>You get in. The driver is a chill guy, smoking. You ask him to stop.</p>
+        <p>He doesn't.</p>
+        <p>He swings the car from one side of the road to the other. Scream, and he turns the other way.
+          The louder you scream, the harder he turns. Stay out of the oncoming lanes.</p>
+        <button id="start" type="button">Get in the car</button>
+        <p id="status"></p>
+        <p class="tip">Voice only. Sound is analysed in your browser and never sent anywhere.</p>
+      </div>
+    </div>
   </body>
 </html>
