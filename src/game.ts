@@ -12,12 +12,16 @@ const SAME_WAY_LANES = [0.5, 1.5];
 const BEST_KEY = 'backseat-driver-best';
 
 interface Car {
-  x: number; // lane position
+  x: number; // lane position, moves towards targetX when changing lanes
+  targetX: number; // the lane the car is driving into
   y: number; // screen y, in pixels
   vy: number; // screen speed, in pixels per second; positive is down the screen
   oncoming: boolean;
   colour: string;
+  changeIn: number; // seconds until the driver next considers changing lanes
 }
+
+const LANE_CHANGE_SPEED = 1.1; // lanes per second when a car changes lane
 
 interface Puff {
   age: number;
@@ -154,8 +158,33 @@ export class Game {
       if (Math.random() < Math.min(0.6, (this.elapsed / 60) * 0.6)) this.spawnCar(speed);
     }
 
-    for (const car of this.cars) car.y += car.vy * dt;
+    for (const car of this.cars) {
+      car.y += car.vy * dt;
+      car.changeIn -= dt;
+      if (car.changeIn <= 0) {
+        car.changeIn = 1.5 + Math.random() * 2.5;
+        this.considerLaneChange(car);
+      }
+      const gap = car.targetX - car.x;
+      if (Math.abs(gap) > 0.001) {
+        car.x += Math.sign(gap) * Math.min(Math.abs(gap), LANE_CHANGE_SPEED * dt);
+      }
+    }
     this.cars = this.cars.filter((car) => car.y < this.height + this.laneWidth * 3);
+  }
+
+  // A car moves to the neighbouring lane in its own direction, but only if no car is alongside it there.
+  private considerLaneChange(car: Car): void {
+    const lanes = car.oncoming ? ONCOMING_LANES : SAME_WAY_LANES;
+    const other = lanes.find((lane) => Math.abs(lane - car.targetX) > 0.1);
+    if (other === undefined || Math.random() < 0.4) return;
+    const occupied = this.cars.some(
+      (rival) =>
+        rival !== car &&
+        Math.abs(rival.x - other) < 0.6 &&
+        Math.abs(rival.y - car.y) < this.laneWidth * 2.4,
+    );
+    if (!occupied) car.targetX = other;
   }
 
   private spawnCar(speed: number): void {
@@ -163,15 +192,17 @@ export class Game {
     const lane = randomOf(oncoming ? ONCOMING_LANES : SAME_WAY_LANES);
     const spawnY = -this.laneWidth * 1.6;
     // Do not stack cars in one lane: wait until the last one in that lane has moved on.
-    const blocked = this.cars.some((car) => car.x === lane && car.y < spawnY + this.laneWidth * 2.6);
+    const blocked = this.cars.some((car) => Math.abs(car.x - lane) < 0.6 && car.y < spawnY + this.laneWidth * 2.6);
     if (blocked) return;
     this.cars.push({
       x: lane,
+      targetX: lane,
       y: spawnY,
-      // Oncoming cars rush at us; cars going our way are slower than the road, so we pass them.
-      vy: oncoming ? speed + 250 : speed * 0.4,
+      // Each car drives at its own pace. Oncoming cars rush at us; cars going our way are slower than the road.
+      vy: oncoming ? (speed + 250) * (0.8 + Math.random() * 0.6) : speed * (0.15 + Math.random() * 0.45),
       oncoming,
       colour: oncoming ? '#e9edf2' : randomOf(CAR_COLOURS),
+      changeIn: 1 + Math.random() * 3,
     });
   }
 
