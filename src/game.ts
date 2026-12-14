@@ -2,9 +2,8 @@
 
 // Road positions are in lanes: 0 is the centre line, -2 and 2 are the edges.
 // Left of the centre (negative) is oncoming traffic, right of it is our direction.
-const EDGE = 1.62; // how far the car can swing to either side, in lanes
-const BASE_SWERVE = 2.1; // lanes per second, with no scream
-const BOOST_SWERVE = 2.4; // extra lanes per second for a full-volume scream
+const EDGE = 1.62; // how far the car can reach to either side, in lanes
+const ANGLE = Math.PI / 4; // the car always heads 45 degrees to the left or to the right
 const CAR_HALF_WIDTH = 0.31; // in lanes, for collisions
 const PX_PER_METRE = 30;
 const DEAD_WAIT = 1.2; // seconds before a crashed game accepts a scream to restart
@@ -61,7 +60,6 @@ export class Game {
 
   private x = 1.0;
   private dir: -1 | 1 = -1;
-  private tilt = 0;
   private scroll = 0;
   private cars: Car[] = [];
   private spawnTimer = 0;
@@ -82,7 +80,6 @@ export class Game {
     this.flips = 0;
     this.x = 1.0;
     this.dir = -1;
-    this.tilt = 0;
     this.scroll = 0;
     this.cars = [];
     this.spawnTimer = 0.8;
@@ -100,7 +97,7 @@ export class Game {
     return 330 + Math.min(this.elapsed * 5, 260);
   }
 
-  // A scream turns the wheel to the other side.
+  // A clap or a shout turns the car to the other side.
   turn(): void {
     if (!this.alive) return;
     this.dir = this.dir === -1 ? 1 : -1;
@@ -114,8 +111,8 @@ export class Game {
     return true;
   }
 
-  // Advances the game by dt seconds. `loudness` is 0 when quiet, up to 1 for a full scream.
-  step(dt: number, loudness: number, now: number): void {
+  // Advances the game by dt seconds.
+  step(dt: number, now: number): void {
     this.updateSmoke(dt);
     if (!this.alive) return;
 
@@ -124,9 +121,9 @@ export class Game {
     this.metres += (speed * dt) / PX_PER_METRE;
     this.scroll = (this.scroll + speed * dt) % (this.laneWidth * 2);
 
-    // The steering: the car keeps swinging until a scream turns it, and bounces off the edges.
-    const swerve = this.dir * (BASE_SWERVE + BOOST_SWERVE * loudness);
-    this.x += swerve * dt;
+    // The steering: the car heads 45 degrees to one side, so it moves sideways as fast as it moves
+    // along the road. It keeps going until a clap or shout turns it, and bounces off the edges.
+    this.x += (this.dir * speed * dt) / this.laneWidth;
     if (this.x <= -EDGE) {
       this.x = -EDGE;
       this.dir = 1;
@@ -135,7 +132,6 @@ export class Game {
       this.x = EDGE;
       this.dir = -1;
     }
-    this.tilt += (swerve * 0.06 - this.tilt) * Math.min(1, dt * 8);
 
     this.updateTraffic(dt, speed);
     if (this.hitSomething()) {
@@ -265,7 +261,7 @@ export class Game {
     const h = laneWidth * 1.5;
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(this.tilt);
+    ctx.rotate(this.dir * ANGLE);
 
     // Body, with the windscreen towards the top, the way we are going.
     ctx.fillStyle = this.alive ? '#e0533d' : '#7d3a2c';
@@ -323,7 +319,7 @@ export class Game {
     if (this.flips === 0 && this.alive) {
       ctx.textAlign = 'center';
       ctx.font = '700 20px system-ui, sans-serif';
-      ctx.fillText('Scream to turn the wheel the other way', width / 2, height * 0.16);
+      ctx.fillText('Clap or shout to turn the other way', width / 2, height * 0.16);
     }
 
     if (!this.alive) {
@@ -343,7 +339,7 @@ export class Game {
   }
 
   // The scream meter, drawn by the caller because it needs voice data.
-  drawMeter(ctx: CanvasRenderingContext2D, level: number, threshold: number, screaming: boolean): void {
+  drawMeter(ctx: CanvasRenderingContext2D, level: number, threshold: number, loud: boolean): void {
     const { width, height } = this;
     const w = Math.min(260, width * 0.5);
     const h = 14;
@@ -356,7 +352,7 @@ export class Game {
     ctx.fillStyle = '#ffffff33';
     roundRect(ctx, x, y, w, h, 6);
     ctx.fill();
-    ctx.fillStyle = screaming ? '#ff5d4d' : '#7fd3a3';
+    ctx.fillStyle = loud ? '#ff5d4d' : '#7fd3a3';
     roundRect(ctx, x, y, w * level, h, 6);
     ctx.fill();
     ctx.fillStyle = '#e2ab2f';
@@ -365,7 +361,7 @@ export class Game {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
     ctx.font = '700 13px system-ui, sans-serif';
-    ctx.fillText(screaming ? 'SCREAM!' : 'volume (yellow line = scream)', width / 2, y - 9);
+    ctx.fillText(loud ? 'TURN!' : 'volume (yellow line = clap or shout)', width / 2, y - 9);
     ctx.restore();
   }
 }

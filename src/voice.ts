@@ -1,13 +1,13 @@
-// Microphone input: measures how loud the room is and when someone screams.
+// Microphone input: measures how loud the room is and when someone claps or shouts.
 
-// A scream has to be this many dB above the room's noise floor to count.
+// A sound has to be this many dB above the room's noise floor to count.
 const TRIGGER_DB = 16;
-// After a scream, the sound has to fall back within this margin before the next one counts.
+// After a sound, the level has to fall back within this margin before the next one counts.
 const RELEASE_DB = 9;
 // Never count anything quieter than this, however quiet the room is.
 const ABSOLUTE_MIN_DB = -48;
-// Minimum time between two screams, so one long shout is not counted twice.
-const COOLDOWN_MS = 350;
+// Minimum time between two sounds, so one long shout is not counted twice.
+const COOLDOWN_MS = 300;
 // The meter shows this many dB, starting just below the noise floor.
 const METER_RANGE_DB = 42;
 
@@ -16,14 +16,14 @@ export class Voice {
   private samples: Float32Array<ArrayBuffer> = new Float32Array(new ArrayBuffer(0));
   private floorDb = -60;
   private currentDb = -100;
-  private loudness = 0;
+  private loud = false;
   private armed = true;
-  private lastScreamAt = Number.NEGATIVE_INFINITY;
+  private lastSoundAt = Number.NEGATIVE_INFINITY;
   private calibrating = false;
   private calibration: number[] = [];
 
-  // Called once for each scream, when it starts.
-  onScream: (() => void) | null = null;
+  // Called once for each clap or shout, when it starts.
+  onSound: (() => void) | null = null;
 
   async start(): Promise<void> {
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -32,7 +32,8 @@ export class Voice {
     const context = new AudioContext();
     const source = context.createMediaStreamSource(stream);
     const analyser = context.createAnalyser();
-    analyser.fftSize = 2048;
+    // A short window (about 10 ms at 48 kHz) so that a clap, which lasts a few milliseconds, is still seen.
+    analyser.fftSize = 512;
     analyser.smoothingTimeConstant = 0;
     source.connect(analyser);
     if (context.state === 'suspended') await context.resume();
@@ -76,16 +77,19 @@ export class Voice {
     if (db < this.floorDb + RELEASE_DB) this.floorDb += (db - this.floorDb) * 0.02;
 
     const trigger = this.floorDb + TRIGGER_DB;
-    const loud = db > trigger && db > ABSOLUTE_MIN_DB;
-    // How hard the scream is, 0 to 1: louder means a harder turn.
-    this.loudness = loud ? Math.min(1, (db - trigger) / 20) : 0;
+    this.loud = db > trigger && db > ABSOLUTE_MIN_DB;
 
-    if (!loud && db < this.floorDb + RELEASE_DB) this.armed = true;
-    if (this.armed && loud && now - this.lastScreamAt > COOLDOWN_MS) {
+    if (!this.loud && db < this.floorDb + RELEASE_DB) this.armed = true;
+    if (this.armed && this.loud && now - this.lastSoundAt > COOLDOWN_MS) {
       this.armed = false;
-      this.lastScreamAt = now;
-      this.onScream?.();
+      this.lastSoundAt = now;
+      this.onSound?.();
     }
+  }
+
+  // Whether a sound is loud enough to count right now.
+  isLoud(): boolean {
+    return this.loud;
   }
 
   // 0 to 1, for drawing the volume meter.
@@ -93,13 +97,8 @@ export class Voice {
     return Math.min(1, Math.max(0, (this.currentDb - (this.floorDb - 6)) / METER_RANGE_DB));
   }
 
-  // Where the scream threshold sits on the meter, 0 to 1.
+  // Where the trigger threshold sits on the meter, 0 to 1.
   thresholdOnMeter(): number {
     return Math.min(1, Math.max(0, (this.floorDb + TRIGGER_DB - (this.floorDb - 6)) / METER_RANGE_DB));
-  }
-
-  // How hard the sound is right now, 0 when it is not a scream.
-  screamLoudness(): number {
-    return this.loudness;
   }
 }

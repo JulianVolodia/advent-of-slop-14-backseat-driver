@@ -3,16 +3,16 @@
 Day 14 of [Advent of AI Slop](https://advent-of-slop.quesma.com): a racing game you can only play with your voice.
 
 You get in. The driver is a chill guy, smoking. You ask him to stop. He doesn't. He swings the car from one side of the
-road to the other. Scream, and he turns the other way. The louder you scream, the harder he turns. Four lanes: two
-oncoming on the left, two going your way on the right. Traffic gets denser the longer you last. Crash, and the run
-ends; scream to drive again.
+road to the other. Clap or shout briefly, and he turns the other way. The car always heads 45 degrees to the left or
+right; a clap only changes which way. Four lanes: two oncoming on the left, two going your way on the right. Traffic
+gets denser the longer you last. Crash, and the run ends; clap or shout to drive again.
 
 Controls: none but your voice. Clicking "Get in the car" only starts the microphone. Sound is analysed in the browser
 and never sent anywhere.
 
-The volume meter at the bottom shows the noise floor's threshold as a yellow line. A scream has to cross it.
+The volume meter at the bottom shows the trigger level as a yellow line. A clap or shout has to cross it.
 
-For testing without a microphone, `?debug` at the end of the address makes Space count as a scream. Normal play does not
+For testing without a microphone, `?debug` at the end of the address makes Space count as a clap. Normal play does not
 use it.
 
 ## Sources

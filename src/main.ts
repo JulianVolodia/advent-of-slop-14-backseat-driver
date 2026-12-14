@@ -14,14 +14,14 @@ const startButton = document.querySelector<HTMLButtonElement>('#start');
 const statusLine = document.querySelector<HTMLElement>('#status');
 if (intro === null || startButton === null || statusLine === null) throw new Error('Missing intro elements');
 
-// `?debug` lets the game be tried without a microphone: Space counts as a scream.
+// `?debug` lets the game be tried without a microphone: Space counts as a clap.
 // Normal play is voice only.
 const debug = new URLSearchParams(location.search).has('debug');
 
 const game = new Game();
 const voice = new Voice();
 let playing = false;
-let debugLoudness = 0;
+let debugHeld = false;
 
 function resize(): void {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -33,8 +33,8 @@ function resize(): void {
   game.resize(window.innerWidth, window.innerHeight);
 }
 
-// Every scream turns the wheel the other way, or starts a new run after a crash.
-function onScream(): void {
+// Every clap or short shout turns the car the other way, or starts a new run after a crash.
+function onSound(): void {
   if (!playing) return;
   if (!game.alive) {
     game.restartIfReady(performance.now());
@@ -66,16 +66,16 @@ startButton.addEventListener('click', async () => {
   playing = true;
 });
 
-voice.onScream = onScream;
+voice.onSound = onSound;
 
 if (debug) {
   window.addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || event.repeat) return;
-    debugLoudness = 0.8;
-    onScream();
+    debugHeld = true;
+    onSound();
   });
   window.addEventListener('keyup', (event) => {
-    if (event.code === 'Space') debugLoudness = 0;
+    if (event.code === 'Space') debugHeld = false;
   });
 }
 
@@ -88,11 +88,10 @@ function frame(now: number): void {
   last = now;
 
   voice.poll(now);
-  const loudness = debug ? debugLoudness : voice.screamLoudness();
-  if (playing) game.step(dt, loudness, now);
+  if (playing) game.step(dt, now);
 
   game.draw(ctx!);
-  if (playing) game.drawMeter(ctx!, voice.meter(), voice.thresholdOnMeter(), loudness > 0);
+  if (playing) game.drawMeter(ctx!, voice.meter(), voice.thresholdOnMeter(), voice.isLoud() || debugHeld);
 
   requestAnimationFrame(frame);
 }
